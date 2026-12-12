@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABHAYAVAJRA — Real-Time Personal Safety Command</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --card-bg: #ffffff;
+      --card-tint: #fefce8;
+      --ink-main: #0f172a;
+      --ink-muted: #475569;
+      --ink-soft: #64748b;
+      --yellow: #eab308;
+      --yellow-deep: #ca8a04;
+      --yellow-soft: rgba(234, 179, 8, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --crimson: #e11d48;
+      --crimson-soft: rgba(225, 29, 72, 0.14);
+      --blue: #1d4ed8;
+      --blue-soft: rgba(29, 78, 216, 0.12);
+      --line: rgba(15, 23, 42, 0.1);
+      --line-yellow: rgba(202, 138, 4, 0.34);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink-main);
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(circle at 8% 5%, rgba(250, 204, 21, 0.22), transparent 36%),
+        radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.12), transparent 34%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(244, 246, 249, 0.92) 100%);
+      padding: 18px clamp(14px, 3vw, 32px) 44px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .strobe-layer {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.46) 0%, rgba(225, 29, 72, 0.26) 70%, transparent 100%);
+    }
+
+    .strobe-layer.active { animation: yellowStrobe 0.13s infinite alternate; }
+
+    @keyframes yellowStrobe {
+      0% { opacity: 0.05; }
+      100% { opacity: 0.74; }
+    }
+
+    .wrap { max-width: 1320px; margin: 0 auto; position: relative; z-index: 2; }
+
+    .header-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      border-radius: 18px;
+      background: linear-gradient(125deg, #ffffff 0%, #fefce8 100%);
+      border: 1px solid var(--line-yellow);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+      margin-bottom: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .logo-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #fde047, #eab308);
+      border: 1px solid rgba(202, 138, 4, 0.45);
+      box-shadow: 0 8px 18px rgba(234, 179, 8, 0.25);
+      flex-shrink: 0;
+    }
+
+    .title-row {
+      margin: 0;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.35rem, 2.3vw, 1.8rem);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      color: #854d0e;
+      background: #fef08a;
+      border: 1px solid rgba(202, 138, 4, 0.35);
+    }
+
+    .subtitle { margin: 4px 0 0; font-size: 0.84rem; color: var(--ink-muted); }
+
+    .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
+      font-weight: 700;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid rgba(5, 150, 105, 0.32);
+    }
+
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    .live-pill.verifying {
+      background: var(--amber-soft);
+      color: #b45309;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .live-pill.sos {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border-color: rgba(225, 29, 72, 0.55);
+      animation: pulseBadge 0.8s infinite;
+    }
+
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 18px;
+      border-radius: 15px;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      box-shadow: 0 5px 15px rgba(15, 23, 42, 0.04);
+      margin-bottom: 12px;
+    }
+
+    body.pitch-view .toolbar,
+    body.pitch-view .preset-bar { display: none; }
+
+    .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .select-box, .mini-num {
+      background: #fffdf5;
+      border: 1px solid var(--line-yellow);
+      color: var(--ink-main);
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .mini-num { width: 96px; font-family: 'JetBrains Mono', monospace; }
+    .select-box:focus, .mini-num:focus { border-color: var(--yellow-deep); }
+
+    .vol-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+
+    .vol-wrap input[type="range"] { width: 72px; accent-color: #eab308; cursor: pointer; }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: #fefce8;
+      border: 1px solid var(--line-yellow);
+      margin-bottom: 14px;
+    }
+
+    .preset-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #854d0e;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-box {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      box-shadow: 0 5px 15px rgba(15, 23, 42, 0.04);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .kpi-box:hover { transform: translateY(-2px); border-color: var(--line-yellow); }
+
+    .kpi-k {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .kpi-v {
+      margin-top: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    .kpi-s { margin-top: 4px; font-size: 0.77rem; color: var(--ink-muted); }
+
+    .dispatch-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: var(--card-tint);
+      border: 1px solid var(--line-yellow);
+      margin-bottom: 16px;
+    }
+
+    .d-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+    }
+
+    .d-name { color: var(--ink-muted); font-weight: 500; }
+
+    .d-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--yellow-soft);
+      color: #854d0e;
+    }
+
+    .d-badge.active {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border: 1px solid rgba(225, 29, 72, 0.35);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      grid-column: span 6;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card.sos-card {
+      border-color: rgba(225, 29, 72, 0.65);
+      box-shadow: 0 12px 28px rgba(225, 29, 72, 0.15);
+      background: linear-gradient(180deg, #ffffff 0%, #fff1f2 100%);
+    }
+
+    @media (max-width: 940px) { .card { grid-column: span 12; } }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-h {
+      margin: 0;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    .card-p { margin: 4px 0 0; font-size: 0.82rem; color: var(--ink-muted); line-height: 1.45; }
+
+    .tag-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--yellow-soft);
+      color: #854d0e;
+      border: 1px solid var(--line-yellow);
+      white-space: nowrap;
+    }
+
+    .tag-pill.standby { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(5, 150, 105, 0.3); }
+    .tag-pill.armed { background: var(--crimson-soft); color: var(--crimson); border-color: rgba(225, 29, 72, 0.45); }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px;
+    }
+
+    .stat-k { font-size: 0.7rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    .stat-v { margin-top: 5px; font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 700; color: #854d0e; }
+
+    .meter-wrap {
+      margin-bottom: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .meter-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 18%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #eab308, #f59e0b);
+      transition: width 0.3s ease, background 0.25s ease;
+    }
+
+    .wave-panel {
+      background: #fffdf5;
+      border: 1px solid var(--line-yellow);
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+    }
+
+    .wave-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+
+    .eq-bars {
+      display: grid;
+      grid-template-columns: repeat(28, 1fr);
+      gap: 3px;
+      align-items: end;
+      height: 44px;
+    }
+
+    .eq-bar {
+      height: 16%;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #eab308, #fde047);
+      transition: height 0.11s ease, background 0.14s ease;
+    }
+
+    .eq-bar.hot { background: linear-gradient(180deg, #e11d48, #f59e0b); }
+
+    .rec-strip {
+      display: none;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--line-yellow);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: #854d0e;
+    }
+
+    .rec-strip.visible { display: flex; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+    button {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:hover { filter: brightness(0.97); }
+
+    .btn-mini { padding: 5px 10px; font-size: 0.74rem; border-radius: 8px; }
+    .btn-light { background: #f1f5f9; color: var(--ink-main); border-color: var(--line); }
+    .btn-yellow { background: linear-gradient(135deg, #facc15, #eab308); color: #1e1b04; font-weight: 700; box-shadow: 0 4px 12px rgba(234, 179, 8, 0.24); }
+    .btn-amber { background: linear-gradient(135deg, #fbbf24, #d97706); color: #ffffff; font-weight: 700; }
+    .btn-red { background: linear-gradient(135deg, #f43f5e, #be123c); color: #ffffff; font-weight: 700; }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; font-weight: 700; }
+
+    .cancel-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cancel-box.open { display: flex; }
+    .cancel-msg { font-size: 0.83rem; color: #78350f; line-height: 1.4; }
+    .count-txt { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #b45309; font-size: 1rem; }
+
+    .jacket-modules {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 540px) { .jacket-modules { grid-template-columns: 1fr; } }
+
+    .mod-card {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+
+    .mod-lbl { font-size: 0.72rem; color: var(--ink-soft); font-weight: 600; }
+    .mod-val { margin-top: 4px; font-size: 0.84rem; font-weight: 700; color: var(--ink-main); }
+    .mod-val.alert-txt { color: var(--crimson); }
+
+    .map-area {
+      position: relative;
+      height: 186px;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: crosshair;
+      border: 1px solid var(--line-yellow);
+      background:
+        linear-gradient(rgba(202, 138, 4, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(202, 138, 4, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 52% 52%, rgba(250, 204, 21, 0.24), #fefce8 76%);
+      background-size: 28px 28px, 28px 28px, 100% 100%;
+      margin-bottom: 10px;
+    }
+
+    .axis-h { position: absolute; left: 0; right: 0; top: 52%; height: 2px; background: rgba(15, 23, 42, 0.1); }
+    .axis-v { position: absolute; top: 0; bottom: 0; left: 52%; width: 2px; background: rgba(15, 23, 42, 0.1); }
+
+    .sweep-ring {
+      position: absolute;
+      left: var(--px, 52%);
+      top: var(--py, 52%);
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px dashed rgba(202, 138, 4, 0.55);
+      animation: spinRing 8s linear infinite;
+      transition: left 0.25s ease, top 0.25s ease;
+    }
+
+    .sweep-ring.sos-ring {
+      border-color: rgba(225, 29, 72, 0.78);
+      width: 148px;
+      height: 148px;
+    }
+
+    @keyframes spinRing {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .route-bar {
+      position: absolute;
+      left: 14%;
+      top: 72%;
+      width: 72%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #eab308, #1d4ed8);
+      transform: rotate(-17deg);
+      transition: all 0.35s ease;
+    }
+
+    .route-bar.safe-route {
+      top: 34%;
+      transform: rotate(7deg);
+      background: linear-gradient(90deg, #059669, #eab308);
+      box-shadow: 0 0 12px rgba(5, 150, 105, 0.4);
+    }
+
+    .user-dot {
+      position: absolute;
+      left: var(--px, 52%);
+      top: var(--py, 52%);
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #eab308;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 7px rgba(234, 179, 8, 0.3);
+      transition: left 0.25s ease, top 0.25s ease, background 0.2s ease;
+    }
+
+    .user-dot.sos {
+      background: var(--crimson);
+      box-shadow: 0 0 0 12px rgba(225, 29, 72, 0.28);
+    }
+
+    .helper-dot {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--emerald);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(5, 150, 105, 0.45);
+    }
+
+    .police-pin {
+      position: absolute;
+      left: 78%;
+      top: 24%;
+      transform: translate(-50%, -50%);
+      background: #1e3a8a;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(30, 58, 138, 0.35);
+      white-space: nowrap;
+    }
+
+    .coord-tag {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      color: var(--ink-main);
+      background: rgba(255, 255, 255, 0.94);
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+    }
+
+    .police-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: #eff6ff;
+      border: 1px solid rgba(29, 78, 216, 0.24);
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+    }
+
+    .police-card.alert-police {
+      background: #fff1f2;
+      border-color: rgba(225, 29, 72, 0.45);
+    }
+
+    .police-title { font-weight: 700; color: #1e3a8a; }
+    .police-card.alert-police .police-title { color: var(--crimson); }
+    .police-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--ink-muted); }
+
+    .coord-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .log-panel {
+      max-height: 245px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      line-height: 1.5;
+      color: var(--ink-main);
+      margin-bottom: 10px;
+    }
+
+    .log-entry { padding: 7px 0; border-bottom: 1px solid rgba(15, 23, 42, 0.08); }
+    .log-entry:last-child { border-bottom: none; padding-bottom: 0; }
+    .time-txt { color: var(--ink-soft); margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <div id="strobeLayer" class="strobe-layer" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="header-card">
+      <div class="brand">
+        <div class="logo-box" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1e1b04" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <polyline points="8.5 13 10.5 10.5 13 14.5 15.5 11.5"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1 class="title-row">
+            <span>ABHAYAVAJRA</span>
+            <span class="badge-pill">Code Relay 5.0</span>
+          </h1>
+          <p class="subtitle">Duo-Model Real-Time Personal Safety System — Primary "Brain" Unit + Smart Defense Jacket</p>
+        </div>
+      </div>
+
+      <div class="head-actions">
+        <div id="statusBadge" class="live-pill">
+          <span class="live-dot"></span>
+          <span>GUARD ACTIVE • STANDBY</span>
+        </div>
+        <button id="tourBtn" class="btn-yellow" onclick="toggleAutoTour()">Auto Tour</button>
+        <button id="pitchBtn" class="btn-light" onclick="togglePitch()">Pitch View: OFF</button>
+        <button id="soundToggle" class="btn-light" onclick="toggleSound()">Sound: ON</button>
+        <button class="btn-light" onclick="resetSystem()">Reset</button>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="tool-group">
+        <select id="toneStyle" class="select-box" onchange="onToneChange()">
+          <option value="tragic">Tone: High-Freq Distress (3.2 kHz)</option>
+          <option value="pierce">Tone: Piercing Strobe Beep</option>
+          <option value="sweep">Tone: Siren Sweep</option>
+        </select>
+        <label class="vol-wrap">
+          <span>VOL</span>
+          <input id="volSlider" type="range" min="1" max="10" value="6" oninput="onVolChange()" />
+          <span id="volNum">6</span>
+        </label>
+        <button class="btn-light" onclick="previewSound()">Test Beep</button>
+      </div>
+      <div class="tool-group">
+        <button class="btn-light" onclick="copyReport()">Copy Report</button>
+        <button class="btn-yellow" onclick="downloadLog()">Download Log (.TXT)</button>
+      </div>
+    </section>
+
+    <section class="preset-bar" aria-label="Demo Scenario Presets">
+      <span class="preset-lbl">DEMO SCENARIOS:</span>
+      <div class="tool-group">
+        <button class="btn-light" onclick="presetNormalWalk()">1. Normal Walk</button>
+        <button class="btn-light" onclick="presetDeadZone()">2. Dead-Zone LoRa</button>
+        <button class="btn-amber" onclick="presetVoiceAlert()">3. Voice Distress</button>
+        <button class="btn-red" onclick="presetAssaultNow()">4. Immediate SOS</button>
+      </div>
+    </section>
+
+    <section class="kpi-row">
+      <div class="kpi-box">
+        <div class="kpi-k">False-Alarm Filter</div>
+        <div class="kpi-v">3.0 sec</div>
+        <div class="kpi-s">Cancel window before jacket fires</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-k">BLE Link &amp; Battery</div>
+        <div id="kpiBle" class="kpi-v" style="color: #854d0e;">-52 dBm • 92%</div>
+        <div class="kpi-s">Encrypted master-slave link</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-k">Telemetry Link</div>
+        <div id="kpiNet" class="kpi-v" style="color: var(--emerald);">4G + LoRa</div>
+        <div class="kpi-s">Cloud + dead-zone mesh fallback</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-k">Nearest Police Dispatch</div>
+        <div id="kpiPolice" class="kpi-v" style="color: var(--blue);">0.9 km • 112</div>
+        <div class="kpi-s" id="kpiPoliceSub">Khandagiri PS • Ready</div>
+      </div>
+    </section>
+
+    <section class="dispatch-strip" aria-label="Response Status">
+      <div class="d-card">
+        <span class="d-name">Nearest Police PS / 112</span>
+        <span id="dPolice" class="d-badge">LINKED</span>
+      </div>
+      <div class="d-card">
+        <span class="d-name">300m Responder Mesh</span>
+        <span id="dMesh" class="d-badge">STANDBY</span>
+      </div>
+      <div class="d-card">
+        <span class="d-name">Jacket Deterrent</span>
+        <span id="dJacket" class="d-badge">ARMED</span>
+      </div>
+      <div class="d-card">
+        <span class="d-name">Voice &amp; Cam Black-Box</span>
+        <span id="dVault" class="d-badge">ENCRYPTED</span>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <!-- Panel 1: Brain + Live Mic Recorder -->
+      <section id="brainCard" class="card">
+        <div>
+          <div class="card-top">
+            <div>
+              <h2 class="card-h">Node 1: Primary "Brain" Unit</h2>
+              <p class="card-p">Biometric + motion + live voice recording &amp; distress spike detection.</p>
+            </div>
+            <span class="tag-pill">MIC REC + BLE + LoRa</span>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-k">Heart Rate</div>
+              <div id="hrStat" class="stat-v">74 BPM</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">Audio Level</div>
+              <div id="dbStat" class="stat-v">28 dB</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">Risk State</div>
+              <div id="riskStat" class="stat-v" style="color: var(--emerald);">NOMINAL</div>
+            </div>
+          </div>
+
+          <div class="meter-wrap">
+            <div class="meter-head">
+              <span>THREAT FUSION METER</span>
+              <span id="meterPct">18%</span>
+            </div>
+            <div class="meter-track">
+              <div id="meterFill" class="meter-fill"></div>
+            </div>
+          </div>
+
+          <div class="wave-panel">
+            <div class="wave-top">
+              <span id="micTxt">MIC: STANDBY</span>
+              <span id="sigTxt">SIGNAL: CALM</span>
+            </div>
+            <div id="eqGrid" class="eq-bars"></div>
+
+            <div id="recStrip" class="rec-strip">
+              <span id="recInfo">Voice Evidence Clip Ready</span>
+              <div class="tool-group">
+                <button class="btn-mini btn-yellow" onclick="playRecordedVoice()">Play Recording</button>
+                <button class="btn-mini btn-light" onclick="downloadRecordedVoice()">Save Audio</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="actions">
+            <button id="micToggleBtn" class="btn-yellow" onclick="toggleMic()">Enable Live Mic &amp; Record</button>
+            <button class="btn-light" onclick="simulateJog()">Jog / Hug (False Alarm)</button>
+            <button class="btn-amber" onclick="beginAlert('Distress Audio / Voice Spike')">Voice Spike</button>
+            <button class="btn-red" onclick="beginAlert('Sudden Grab + Panic Surge')">Assault Trigger</button>
+          </div>
+
+          <div id="cancelBox" class="cancel-box">
+            <div class="cancel-msg">
+              <strong>Threat verification:</strong> Firing SOS &amp; jacket deterrence in
+              <span id="secCount" class="count-txt">3</span>s...
+            </div>
+            <button class="btn-green" onclick="cancelTrigger()">Cancel False Alarm</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 2: Smart Defense Jacket -->
+      <section id="jacketCard" class="card">
+        <div>
+          <div class="card-top">
+            <div>
+              <h2 class="card-h">Node 2: Smart Defense Jacket</h2>
+              <p class="card-p">Receives encrypted BLE trigger for non-lethal deterrence &amp; black-box evidence.</p>
+            </div>
+            <span id="jacketPill" class="tag-pill standby">STANDBY</span>
+          </div>
+
+          <div class="jacket-modules">
+            <div class="mod-card">
+              <div class="mod-lbl">Grab Sensor (FSR Array)</div>
+              <div id="mFsr" class="mod-val">No sustained grip</div>
+            </div>
+            <div class="mod-card">
+              <div class="mod-lbl">130 dB Siren + 15 Hz Strobe</div>
+              <div id="mSiren" class="mod-val">Armed • Silent</div>
+            </div>
+            <div class="mod-card">
+              <div class="mod-lbl">Forensic UV-Marker Mist</div>
+              <div id="mUv" class="mod-val">Micro-nozzle ready</div>
+            </div>
+            <div class="mod-card">
+              <div class="mod-lbl">Button Cam + Voice Vault</div>
+              <div id="mCam" class="mod-val">Standby • Encrypted</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-yellow" onclick="fireSOS('Manual Jacket Deterrent Test')">Test Deterrence</button>
+          <button class="btn-light" onclick="toggleNet()">Link: <span id="netLabel">4G + LoRa</span></button>
+        </div>
+      </section>
+
+      <!-- Panel 3: Live Map, Nearest Police & Safe Route -->
+      <section class="card">
+        <div>
+          <div class="card-top">
+            <div>
+              <h2 class="card-h">Live Telemetry, Police Dispatch &amp; Safe Route</h2>
+              <p class="card-p">Click map or set GPS coordinates to update wearer &amp; nearest police station dispatch.</p>
+            </div>
+            <span class="tag-pill">Police + 300m Mesh</span>
+          </div>
+
+          <div id="mapCanvas" class="map-area" onclick="onMapClick(event)">
+            <div class="axis-h"></div>
+            <div class="axis-v"></div>
+            <div id="sweepRing" class="sweep-ring"></div>
+            <div id="routeBar" class="route-bar"></div>
+            <div id="userDot" class="user-dot" title="Wearer Location"></div>
+            <div class="police-pin" id="policePin" title="Nearest Police Station">PS • 0.9 km</div>
+            <div class="helper-dot" style="left: 25%; top: 28%;" title="Responder #1"></div>
+            <div class="helper-dot" style="left: 76%; top: 65%;" title="Guard Post #2"></div>
+            <div id="coordHud" class="coord-tag">20.2961° N, 85.8245° E • Bhubaneswar</div>
+          </div>
+
+          <div id="policeCard" class="police-card">
+            <div>
+              <div id="policeName" class="police-title">Nearest Police: Khandagiri Police Station (0.9 km)</div>
+              <div id="policeLoc" class="police-meta">20.2569° N, 85.7792° E • PCR Unit #04 • Emergency: 112 / 0674-2350032</div>
+            </div>
+            <button class="btn-mini btn-light" onclick="pingPoliceUnit()">Ping PCR</button>
+          </div>
+
+          <div class="coord-inputs">
+            <input id="latInput" class="mini-num" type="number" step="0.0001" value="20.2961" title="Latitude" />
+            <input id="lonInput" class="mini-num" type="number" step="0.0001" value="85.8245" title="Longitude" />
+            <button class="btn-light" onclick="applyCoords()">Set GPS</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-light" onclick="toggleSafeWay()">Switch Safe Corridor</button>
+          <button class="btn-light" onclick="moveStep()">Simulate Movement</button>
+          <span id="routeMode" class="card-p" style="margin:0; align-self:center;">Mode: Direct Route</span>
+        </div>
+      </section>
+
+      <!-- Panel 4: Autonomous Response Log -->
+      <section class="card">
+        <div>
+          <div class="card-top">
+            <div>
+              <h2 class="card-h">Autonomous Agent Action Log</h2>
+              <p class="card-p">Real-time execution log of voice capture, police GPS dispatch, and mesh fallbacks.</p>
+            </div>
+            <span class="tag-pill">Live Stream</span>
+          </div>
+
+          <div id="logFeed" class="log-panel"></div>
+        </div>
+        <div class="actions">
+          <button class="btn-light" onclick="clearLogs()">Clear Log</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const BRAND_NAME = "ABHAYAVAJRA";
+    let countdownTimer = null;
+    let secLeft = 3;
+    let isSos = false;
+    let isMeshOnly = false;
+    let isSafeWay = false;
+    let soundOn = true;
+    let pitchMode = false;
+    let volLevel = 6;
+    let moveIdx = 0;
+    let xPos = 52;
+    let yPos = 52;
+    let tourTimer = null;
+    let tourRunning = false;
+    const logList = [];
+
+    const POLICE_STATIONS = [
+      { name: "Khandagiri Police Station", lat: 20.2569, lon: 85.7792, phone: "112 / 0674-2350032", pcr: "PCR Unit #04" },
+      { name: "Capital Police Station (Unit-1)", lat: 20.2683, lon: 85.8339, phone: "112 / 0674-2530035", pcr: "PCR Unit #01" },
+      { name: "Saheed Nagar Police Station", lat: 20.2906, lon: 85.8456, phone: "112 / 0674-2540153", pcr: "PCR Unit #07" },
+      { name: "Infocity Police Station", lat: 20.3490, lon: 85.8077, phone: "112 / 0674-2725233", pcr: "PCR Unit #11" }
+    ];
+
+    let currentPolice = { ...POLICE_STATIONS[0], distKm: 0.9 };
+
+    // High-Frequency Tragic / Piercing Distress Beep Engine
+    let audioEngine = null;
+    let soundLoop = null;
+
+    function ensureAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioEngine) audioEngine = new Ctx();
+      if (audioEngine.state === "suspended") {
+        audioEngine.resume().catch(() => {});
+      }
+      return audioEngine;
+    }
+
+    function onVolChange() {
+      volLevel = Number(document.getElementById("volSlider").value);
+      document.getElementById("volNum").textContent = String(volLevel);
+    }
+
+    function playToneOnce(customMode = null) {
+      if (!soundOn && !customMode) return;
+      const mode = customMode || document.getElementById("toneStyle").value;
+      const amp = (volLevel / 10) * 0.085;
+      try {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (mode === "tragic") {
+          // Piercing high-frequency dual-tone wail + sharp 3.3 kHz distress pulse
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc1.type = "sawtooth";
+          osc2.type = "sine";
+
+          osc1.frequency.setValueAtTime(2650, now);
+          osc1.frequency.exponentialRampToValueAtTime(3480, now + 0.14);
+          osc1.frequency.exponentialRampToValueAtTime(2420, now + 0.34);
+
+          osc2.frequency.setValueAtTime(3320, now);
+          osc2.frequency.linearRampToValueAtTime(2880, now + 0.34);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(amp, now + 0.02);
+          gain.gain.setValueAtTime(amp * 0.92, now + 0.24);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.37);
+          osc2.stop(now + 0.37);
+        } else if (mode === "pierce") {
+          // Rapid high-frequency 3.4 kHz emergency triple-beep
+          [0, 0.11, 0.22].forEach((offset) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "square";
+            osc.frequency.setValueAtTime(3400, now + offset);
+            gain.gain.setValueAtTime(amp * 0.85, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + offset + 0.085);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.09);
+          });
+        } else {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(1450, now);
+          osc.frequency.exponentialRampToValueAtTime(2950, now + 0.24);
+          gain.gain.setValueAtTime(amp, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        }
+      } catch (e) {}
+    }
+
+    function previewSound() {
+      playToneOnce(document.getElementById("toneStyle").value);
+      addLog(`Tested high-frequency alarm: <strong>${document.getElementById("toneStyle").options[document.getElementById("toneStyle").selectedIndex].text}</strong> (Vol ${volLevel}/10).`);
+    }
+
+    function onToneChange() {
+      addLog(`Selected alarm tone: <strong>${document.getElementById("toneStyle").options[document.getElementById("toneStyle").selectedIndex].text}</strong>.`);
+    }
+
+    function startSoundLoop() {
+      stopSoundLoop();
+      if (!soundOn) return;
+      playToneOnce();
+      soundLoop = setInterval(() => playToneOnce(), 420);
+    }
+
+    function stopSoundLoop() {
+      if (soundLoop) {
+        clearInterval(soundLoop);
+        soundLoop = null;
+      }
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("soundToggle").textContent = `Sound: ${soundOn ? "ON" : "OFF"}`;
+      if (!soundOn) stopSoundLoop();
+      else if (isSos) startSoundLoop();
+      addLog(`Alert sound ${soundOn ? "enabled" : "muted"}.`);
+    }
+
+    function togglePitch() {
+      pitchMode = !pitchMode;
+      document.body.classList.toggle("pitch-view", pitchMode);
+      document.getElementById("pitchBtn").textContent = `Pitch View: ${pitchMode ? "ON" : "OFF"}`;
+      addLog(`Pitch view ${pitchMode ? "enabled" : "disabled"}.`);
+    }
+
+    // Live Mic + Real Voice Recorder (MediaRecorder) + Fallback
+    let mCtx = null;
+    let mAnalyser = null;
+    let mStream = null;
+    let mRaf = null;
+    let mFallbackTimer = null;
+    let mActive = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedAudioUrl = null;
+    let recStartTime = 0;
+
+    const eqGrid = document.getElementById("eqGrid");
+    const eqBars = [];
+    for (let i = 0; i < 28; i++) {
+      const b = document.createElement("div");
+      b.className = "eq-bar";
+      b.style.height = `${14 + ((i * 9) % 26)}%`;
+      eqGrid.appendChild(b);
+      eqBars.push(b);
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString([], { hour12: false });
+    }
+
+    function addLog(htmlMsg) {
+      const stamp = nowTime();
+      logList.unshift(`[${stamp}] ${htmlMsg.replace(/<[^>]+>/g, "")}`);
+      const feed = document.getElementById("logFeed");
+      const row = document.createElement("div");
+      row.className = "log-entry";
+      row.innerHTML = `<span class="time-txt">[${stamp}]</span>${htmlMsg}`;
+      feed.prepend(row);
+    }
+
+    function clearLogs() {
+      logList.length = 0;
+      document.getElementById("logFeed").innerHTML = "";
+      addLog("Action log cleared.");
+    }
+
+    setInterval(() => {
+      if (isSos || countdownTimer || mActive) return;
+      const hr = 72 + Math.floor(Math.random() * 6);
+      const db = 26 + Math.floor(Math.random() * 6);
+      const rssi = -50 - Math.floor(Math.random() * 6);
+      document.getElementById("hrStat").textContent = `${hr} BPM`;
+      document.getElementById("dbStat").textContent = `${db} dB`;
+      document.getElementById("kpiBle").textContent = `${rssi} dBm • 92%`;
+      setEq(false);
+    }, 2400);
+
+    function setMeter(pct, danger = false) {
+      const clamped = Math.max(8, Math.min(100, pct));
+      document.getElementById("meterPct").textContent = `${clamped}%`;
+      const fill = document.getElementById("meterFill");
+      fill.style.width = `${clamped}%`;
+      fill.style.background = danger
+        ? "linear-gradient(90deg, #f59e0b, #e11d48)"
+        : "linear-gradient(90deg, #eab308, #f59e0b)";
+    }
+
+    function setDispatch(active) {
+      const setB = (id, txt) => {
+        const el = document.getElementById(id);
+        el.textContent = txt;
+        el.className = active ? "d-badge active" : "d-badge";
+      };
+      setB("dPolice", active ? "DISPATCHED" : "LINKED");
+      setB("dMesh", active ? "ALERTED" : "STANDBY");
+      setB("dJacket", active ? "FIRING" : "ARMED");
+      setB("dVault", active ? "RECORDING" : "ENCRYPTED");
+    }
+
+    function setEq(spike, amp = 0.85) {
+      eqBars.forEach((b, i) => {
+        const w = Math.abs(Math.sin(i * 0.48 + Date.now() * 0.014));
+        const h = spike
+          ? Math.min(100, Math.round((0.35 + w * 0.65) * amp * 100))
+          : Math.max(12, Math.round(w * 32));
+        b.style.height = `${h}%`;
+        b.className = spike ? "eq-bar hot" : "eq-bar";
+      });
+    }
+
+    function startVoiceRecorder(stream) {
+      try {
+        if (!window.MediaRecorder) return;
+        recordedChunks = [];
+        recStartTime = Date.now();
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          if (recordedChunks.length === 0) return;
+          if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          recordedAudioUrl = URL.createObjectURL(blob);
+          const durSec = Math.max(1, Math.round((Date.now() - recStartTime) / 1000));
+          document.getElementById("recInfo").textContent = `Voice Clip Saved (${durSec}s • Black-Box)`;
+          document.getElementById("recStrip").classList.add("visible");
+          addLog(`Voice evidence clip recorded (${durSec}s) and cached to encrypted black-box.`);
+        };
+        mediaRecorder.start(250);
+      } catch (err) {}
+    }
+
+    function playRecordedVoice() {
+      if (!recordedAudioUrl) {
+        addLog("No recorded voice clip available yet.");
+        return;
+      }
+      const audio = new Audio(recordedAudioUrl);
+      audio.play().catch(() => addLog("Audio playback blocked by browser."));
+      addLog("Playing back captured voice evidence clip...");
+    }
+
+    function downloadRecordedVoice() {
+      if (!recordedAudioUrl) return;
+      const a = document.createElement("a");
+      a.href = recordedAudioUrl;
+      a.download = `abhayavajra-voice-evidence.webm`;
+      a.click();
+      addLog("Downloaded captured voice evidence (.WEBM).");
+    }
+
+    function startAcousticFallback() {
+      document.getElementById("micTxt").textContent = "MIC: SENSOR STREAM";
+      addLog("Live acoustic waveform active — loud spikes (>=82 dB) trigger verification.");
+      let tickCounter = 0;
+
+      mFallbackTimer = setInterval(() => {
+        if (!mActive) return;
+        tickCounter += 1;
+        const burst = tickCounter % 11 === 0;
+        const db = burst ? 88 : 34 + Math.floor(Math.random() * 18);
+        document.getElementById("dbStat").textContent = `${db} dB`;
+
+        eqBars.forEach((b, i) => {
+          const wave = Math.abs(Math.sin(i * 0.45 + tickCounter * 0.65));
+          const pct = burst
+            ? Math.min(100, Math.round(45 + wave * 55))
+            : Math.max(14, Math.min(82, Math.round(20 + wave * 48)));
+          b.style.height = `${pct}%`;
+          b.className = db >= 82 ? "eq-bar hot" : "eq-bar";
+        });
+
+        if (db >= 82 && !countdownTimer && !isSos) {
+          document.getElementById("sigTxt").textContent = "SIGNAL: DISTRESS SPIKE";
+          beginAlert(`Acoustic Spike (${db} dB)`);
+        } else if (!isSos && !countdownTimer) {
+          document.getElementById("sigTxt").textContent = db > 44 ? "SIGNAL: VOICE" : "SIGNAL: AMBIENT";
+        }
+      }, 150);
+    }
+
+    async function toggleMic() {
+      const btn = document.getElementById("micToggleBtn");
+      const lbl = document.getElementById("micTxt");
+
+      if (mActive) {
+        stopMic();
+        btn.textContent = "Enable Live Mic & Record";
+        lbl.textContent = "MIC: STANDBY";
+        addLog("Live microphone stopped.");
+        return;
+      }
+
+      mActive = true;
+      btn.textContent = "Stop Mic & Save Clip";
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        startAcousticFallback();
+        return;
+      }
+
+      try {
+        mStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        startVoiceRecorder(mStream);
+
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        mCtx = new Ctx();
+        if (mCtx.state === "suspended") await mCtx.resume();
+        const src = mCtx.createMediaStreamSource(mStream);
+        mAnalyser = mCtx.createAnalyser();
+        mAnalyser.fftSize = 128;
+        mAnalyser.smoothingTimeConstant = 0.72;
+        src.connect(mAnalyser);
+
+        lbl.textContent = "MIC: LIVE + RECORDING";
+        addLog("Hardware mic active — recording voice & monitoring distress spikes (>=82 dB).");
+
+        const data = new Uint8Array(mAnalyser.frequencyBinCount);
+        const loop = () => {
+          if (!mActive || !mAnalyser) return;
+          mAnalyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = sum / data.length;
+          const db = Math.min(115, Math.max(28, Math.round(28 + (avg / 140) * 75)));
+          document.getElementById("dbStat").textContent = `${db} dB`;
+
+          eqBars.forEach((b, i) => {
+            const binVal = data[i % data.length] / 255;
+            const boosted = Math.min(1, binVal * 1.45 + (avg > 12 ? 0.14 : 0));
+            b.style.height = `${Math.max(12, Math.round(boosted * 100))}%`;
+            b.className = db >= 82 ? "eq-bar hot" : "eq-bar";
+          });
+
+          if (db >= 82 && !countdownTimer && !isSos) {
+            document.getElementById("sigTxt").textContent = "SIGNAL: DISTRESS SPIKE";
+            beginAlert(`Live Mic Spike (${db} dB)`);
+          } else if (db < 82 && !isSos && !countdownTimer) {
+            document.getElementById("sigTxt").textContent = avg > 18 ? "SIGNAL: VOICE" : "SIGNAL: CALM";
+          }
+          mRaf = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch (e) {
+        startAcousticFallback();
+      }
+    }
+
+    function stopMic() {
+      mActive = false;
+      if (mRaf) cancelAnimationFrame(mRaf);
+      if (mFallbackTimer) {
+        clearInterval(mFallbackTimer);
+        mFallbackTimer = null;
+      }
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
+      if (mStream) mStream.getTracks().forEach(t => t.stop());
+      if (mCtx) mCtx.close().catch(() => {});
+      mCtx = null;
+      mAnalyser = null;
+      mStream = null;
+      setEq(false);
+      document.getElementById("dbStat").textContent = "28 dB";
+      document.getElementById("sigTxt").textContent = "SIGNAL: CALM";
+    }
+
+    function setPill(txt, cls = "") {
+      const el = document.getElementById("statusBadge");
+      el.className = `live-pill ${cls}`.trim();
+      el.innerHTML = `<span class="live-dot"></span><span>${txt}</span>`;
+    }
+
+    function simulateJog() {
+      if (isSos) return;
+      document.getElementById("hrStat").textContent = "112 BPM";
+      document.getElementById("dbStat").textContent = "41 dB";
+      document.getElementById("sigTxt").textContent = "SIGNAL: SAFE CONTACT / JOG";
+      const r = document.getElementById("riskStat");
+      r.textContent = "FILTERED";
+      r.style.color = "#b45309";
+      setMeter(24, false);
+      setEq(false);
+      setPill("GUARD ACTIVE • FALSE ALARM SUPPRESSED", "");
+      addLog("Steady hug / rhythmic jog detected without panic spike — false alert suppressed.");
+    }
+
+    function beginAlert(reason) {
+      if (countdownTimer || isSos) return;
+      secLeft = 3;
+      document.getElementById("hrStat").textContent = "158 BPM";
+      document.getElementById("dbStat").textContent = "95 dB";
+      document.getElementById("sigTxt").textContent = "SIGNAL: DISTRESS SPIKE";
+      const r = document.getElementById("riskStat");
+      r.textContent = "VERIFYING";
+      r.style.color = "#b45309";
+      setMeter(76, true);
+      setEq(true, 0.95);
+      document.getElementById("secCount").textContent = secLeft;
+      document.getElementById("cancelBox").classList.add("open");
+      setPill("VERIFYING • 3S CANCEL WINDOW", "verifying");
+      addLog(`Threat cue (${reason}) — 3-second cancel window started.`);
+
+      countdownTimer = setInterval(() => {
+        secLeft -= 1;
+        document.getElementById("secCount").textContent = secLeft;
+        if (secLeft <= 0) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          document.getElementById("cancelBox").classList.remove("open");
+          fireSOS(reason);
+        }
+      }, 1000);
+    }
+
+    function cancelTrigger() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      document.getElementById("cancelBox").classList.remove("open");
+      const r = document.getElementById("riskStat");
+      r.textContent = "CANCELLED";
+      r.style.color = "var(--emerald)";
+      setMeter(18, false);
+      setEq(false);
+      setPill("GUARD ACTIVE • CANCELLED", "");
+      addLog("Alert cancelled within 3s window — deterrence aborted.");
+    }
+
+    function fireSOS(reason) {
+      isSos = true;
+      setPill("SOS ACTIVE • POLICE & DETERRENT ON", "sos");
+      const r = document.getElementById("riskStat");
+      r.textContent = "CRITICAL";
+      r.style.color = "var(--crimson)";
+
+      setMeter(100, true);
+      setDispatch(true);
+      document.getElementById("brainCard").classList.add("sos-card");
+      document.getElementById("jacketCard").classList.add("sos-card");
+      document.getElementById("policeCard").classList.add("alert-police");
+      document.getElementById("strobeLayer").classList.add("active");
+      document.getElementById("userDot").classList.add("sos");
+      document.getElementById("sweepRing").classList.add("sos-ring");
+
+      const pill = document.getElementById("jacketPill");
+      pill.textContent = "ACTIVE";
+      pill.className = "tag-pill armed";
+
+      setEq(true, 1.0);
+      startSoundLoop();
+
+      const setHot = (id, txt) => {
+        const el = document.getElementById(id);
+        el.textContent = txt;
+        el.className = "mod-val alert-txt";
+      };
+
+      setHot("mFsr", "Sustained grab detected");
+      setHot("mSiren", "FIRING • 130 dB + 15 Hz");
+      setHot("mUv", "UV forensic marker sprayed");
+      setHot("mCam", "Burst frames + voice locked");
+
+      addLog(`<strong>ESCALATED (${reason})</strong> — BLE deterrent command sent to jacket.`);
+      addLog(`<strong>POLICE DISPATCHED:</strong> Live GPS + voice telemetry sent to <strong>${currentPolice.name}</strong> (${currentPolice.pcr} • ${currentPolice.phone}).`);
+      if (isMeshOnly) {
+        addLog("<strong>OFFLINE FALLBACK:</strong> Broadcasting via <strong>LoRa Mesh</strong> + local black-box cache.");
+      } else {
+        addLog("Alerted emergency contacts & 300m responder mesh nodes.");
+      }
+    }
+
+    function pingPoliceUnit() {
+      addLog(`Pinged <strong>${currentPolice.name}</strong> (${currentPolice.pcr}) at ${currentPolice.lat.toFixed(4)}° N, ${currentPolice.lon.toFixed(4)}° E — Helpline 112 verified.`);
+    }
+
+    function updateNearestPolice(lat, lon) {
+      let best = POLICE_STATIONS[0];
+      let bestDist = Infinity;
+      POLICE_STATIONS.forEach((ps) => {
+        const dLat = (ps.lat - lat) * 111;
+        const dLon = (ps.lon - lon) * 104;
+        const d = Math.sqrt(dLat * dLat + dLon * dLon);
+        if (d < bestDist) {
+          bestDist = d;
+          best = ps;
+        }
+      });
+      const distRounded = Math.max(0.4, Number(bestDist.toFixed(1)));
+      currentPolice = { ...best, distKm: distRounded };
+
+      document.getElementById("kpiPolice").textContent = `${distRounded} km • 112`;
+      document.getElementById("kpiPoliceSub").textContent = `${best.name.replace(" Police Station", " PS")} • Ready`;
+      document.getElementById("policeName").textContent = `Nearest Police: ${best.name} (${distRounded} km)`;
+      document.getElementById("policeLoc").textContent = `${best.lat.toFixed(4)}° N, ${best.lon.toFixed(4)}° E • ${best.pcr} • Emergency: ${best.phone}`;
+      document.getElementById("policePin").textContent = `PS • ${distRounded} km`;
+    }
+
+    function toggleNet(forceMesh = null) {
+      isMeshOnly = forceMesh !== null ? forceMesh : !isMeshOnly;
+      const txt = isMeshOnly ? "LoRa Mesh Only" : "4G + LoRa";
+      document.getElementById("netLabel").textContent = txt;
+      const kpi = document.getElementById("kpiNet");
+      kpi.textContent = txt;
+      kpi.style.color = isMeshOnly ? "#b45309" : "var(--emerald)";
+      addLog(`Telemetry link switched to <strong>${txt}</strong>.`);
+    }
+
+    function toggleSafeWay() {
+      isSafeWay = !isSafeWay;
+      const bar = document.getElementById("routeBar");
+      const mode = document.getElementById("routeMode");
+      if (isSafeWay) {
+        bar.classList.add("safe-route");
+        mode.textContent = "Mode: Lit Safe Corridor (+2 min)";
+        addLog("Safe-Route Agent rerouted to well-lit, higher-footfall corridor.");
+      } else {
+        bar.classList.remove("safe-route");
+        mode.textContent = "Mode: Direct Route";
+        addLog("Safe-Route Agent switched back to direct route.");
+      }
+    }
+
+    function syncCoordFields(lat, lon) {
+      document.getElementById("latInput").value = Number(lat).toFixed(4);
+      document.getElementById("lonInput").value = Number(lon).toFixed(4);
+      document.getElementById("coordHud").textContent = `${Number(lat).toFixed(4)}° N, ${Number(lon).toFixed(4)}° E • Bhubaneswar`;
+      updateNearestPolice(Number(lat), Number(lon));
+    }
+
+    function setPin(nx, ny, source) {
+      xPos = Math.max(12, Math.min(88, Math.round(nx)));
+      yPos = Math.max(15, Math.min(85, Math.round(ny)));
+      const map = document.getElementById("mapCanvas");
+      map.style.setProperty("--px", `${xPos}%`);
+      map.style.setProperty("--py", `${yPos}%`);
+
+      const lat = (20.2961 + ((52 - yPos) * 0.0012)).toFixed(4);
+      const lon = (85.8245 + ((xPos - 52) * 0.0012)).toFixed(4);
+      syncCoordFields(lat, lon);
+      addLog(`${source} → ${lat}° N, ${lon}° E (Nearest PS: ${currentPolice.name}, ${currentPolice.distKm} km).`);
+    }
+
+    function applyCoords() {
+      const lat = parseFloat(document.getElementById("latInput").value);
+      const lon = parseFloat(document.getElementById("lonInput").value);
+      if (Number.isNaN(lat) || Number.isNaN(lon)) return;
+      const nx = 52 + ((lon - 85.8245) / 0.0012);
+      const ny = 52 - ((lat - 20.2961) / 0.0012);
+      xPos = Math.max(12, Math.min(88, Math.round(nx)));
+      yPos = Math.max(15, Math.min(85, Math.round(ny)));
+      const map = document.getElementById("mapCanvas");
+      map.style.setProperty("--px", `${xPos}%`);
+      map.style.setProperty("--py", `${yPos}%`);
+      syncCoordFields(lat, lon);
+      addLog(`Custom GPS set → ${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E (Nearest PS: ${currentPolice.name}).`);
+    }
+
+    function onMapClick(ev) {
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const px = ((ev.clientX - rect.left) / rect.width) * 100;
+      const py = ((ev.clientY - rect.top) / rect.height) * 100;
+      setPin(px, py, "Map pin updated");
+    }
+
+    function moveStep() {
+      moveIdx += 1;
+      const nx = 34 + ((moveIdx * 13) % 42);
+      const ny = 30 + ((moveIdx * 15) % 44);
+      setPin(nx, ny, "GPS movement step");
+    }
+
+    function buildReportText() {
+      return [
+        `${BRAND_NAME} — Incident & Telemetry Log`,
+        `Generated: ${new Date().toLocaleString()}`,
+        `Status: ${isSos ? "ACTIVE SOS" : "STANDBY"}`,
+        `Nearest Police: ${currentPolice.name} (${currentPolice.distKm} km) • ${currentPolice.phone}`,
+        `Link Mode: ${isMeshOnly ? "LoRa Mesh Only" : "4G + LoRa"}`,
+        `Corridor: ${isSafeWay ? "Lit Safe Corridor" : "Direct Route"}`,
+        `Position: ${xPos}%, ${yPos}%`,
+        `----------------------------------------`,
+        ...logList
+      ].join("\n");
+    }
+
+    function copyReport() {
+      const text = buildReportText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => addLog("Incident summary copied to clipboard.")).catch(() => addLog("Clipboard copy blocked by browser."));
+      } else {
+        addLog("Clipboard API unavailable in this browser.");
+      }
+    }
+
+    function downloadLog() {
+      const txt = buildReportText();
+      const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${BRAND_NAME.toLowerCase()}-incident-log.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      addLog("Exported incident log (.TXT).");
+    }
+
+    function presetNormalWalk() {
+      stopAutoTour();
+      resetSystem();
+      toggleNet(false);
+      addLog("Loaded scenario: <strong>Normal Walk</strong>.");
+    }
+
+    function presetDeadZone() {
+      stopAutoTour();
+      resetSystem();
+      toggleNet(true);
+      addLog("Loaded scenario: <strong>Dead-Zone LoRa Mesh</strong>.");
+    }
+
+    function presetVoiceAlert() {
+      stopAutoTour();
+      resetSystem();
+      beginAlert("Preset: Sudden Voice Distress");
+    }
+
+    function presetAssaultNow() {
+      stopAutoTour();
+      resetSystem();
+      fireSOS("Preset: Immediate Assault Escalation");
+    }
+
+    function stopAutoTour() {
+      tourRunning = false;
+      if (tourTimer) {
+        clearTimeout(tourTimer);
+        tourTimer = null;
+      }
+      document.getElementById("tourBtn").textContent = "Auto Tour";
+    }
+
+    function toggleAutoTour() {
+      if (tourRunning) {
+        stopAutoTour();
+        addLog("Auto tour stopped.");
+        return;
+      }
+      tourRunning = true;
+      document.getElementById("tourBtn").textContent = "Stop Tour";
+      resetSystem();
+      addLog("<strong>Auto Tour started:</strong> Step 1/3 — Safe contact & jog filter.");
+
+      tourTimer = setTimeout(() => {
+        if (!tourRunning) return;
+        simulateJog();
+        addLog("<strong>Auto Tour Step 2/3:</strong> Switching to safer lit corridor.");
+        if (!isSafeWay) toggleSafeWay();
+      }, 2000);
+
+      tourTimer = setTimeout(() => {
+        if (!tourRunning) return;
+        addLog("<strong>Auto Tour Step 3/3:</strong> Simulating distress spike & 3s cancel window.");
+        beginAlert("Auto Tour Distress Cue");
+      }, 4200);
+
+      tourTimer = setTimeout(() => {
+        if (!tourRunning) return;
+        stopAutoTour();
+      }, 8200);
+    }
+
+    function resetSystem() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      isSos = false;
+      stopSoundLoop();
+      setDispatch(false);
+      setMeter(18, false);
+      document.getElementById("strobeLayer").classList.remove("active");
+      document.getElementById("brainCard").classList.remove("sos-card");
+      document.getElementById("jacketCard").classList.remove("sos-card");
+      document.getElementById("policeCard").classList.remove("alert-police");
+      document.getElementById("cancelBox").classList.remove("open");
+
+      document.getElementById("hrStat").textContent = "74 BPM";
+      if (!mActive) document.getElementById("dbStat").textContent = "28 dB";
+      document.getElementById("sigTxt").textContent = "SIGNAL: CALM";
+      const r = document.getElementById("riskStat");
+      r.textContent = "NOMINAL";
+      r.style.color = "var(--emerald)";
+
+      document.getElementById("userDot").classList.remove("sos");
+      document.getElementById("sweepRing").classList.remove("sos-ring");
+      if (!mActive) setEq(false);
+      setPill("GUARD ACTIVE • STANDBY", "");
+
+      const pill = document.getElementById("jacketPill");
+      pill.textContent = "STANDBY";
+      pill.className = "tag-pill standby";
+
+      const resetMod = (id, t) => {
+        const el = document.getElementById(id);
+        el.textContent = t;
+        el.className = "mod-val";
+      };
+      resetMod("mFsr", "No sustained grip");
+      resetMod("mSiren", "Armed • Silent");
+      resetMod("mUv", "Micro-nozzle ready");
+      resetMod("mCam", "Standby • Encrypted");
+
+      addLog("System reset to normal standby.");
+    }
+
+    updateNearestPolice(20.2961, 85.8245);
+    addLog(`${BRAND_NAME} command console ready.`);
+  </script>
+</body>
+</html>
